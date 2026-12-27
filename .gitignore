@@ -1,0 +1,26 @@
+# Django
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+*.log
+
+# Env - never commit real secrets
+.env
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Node (if used)
+node_modules/

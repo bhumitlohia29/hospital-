@@ -1,0 +1,39 @@
+<!-- Floating chatbot widget (all pages) — Voice + Suggestions -->
+<div id="chatbot-widget">
+  <button id="chatbot-toggle" aria-label="Chat">💬 Chat</button>
+  <div id="chatbot-window" style="display:none;">
+    <div class="chat-header">
+      🏥 Hospital Assistant
+      <span class="float-end d-flex align-items-center gap-2">
+        <button id="voice-speaker-toggle" title="Voice on/off"
+          style="background:rgba(255,255,255,.22); border:none; color:#fff; border-radius:18px; padding:2px 8px; font-size:.85rem;">🔇
+          Off</button>
+        <span id="chatbot-close" style="cursor:pointer;">✕</span>
+      </span>
+    </div>
+
+    <!-- Suggestion chips -->
+    <div id="chatbot-suggestions" class="p-2 d-flex flex-wrap gap-1"
+      style="background:#f8f9ff; border-bottom:1px solid #eef2f8;">
+      <button class="suggestion-chip" data-msg="When is Dr. Sharma available?">Dr. Sharma availability</button>
+      <button class="suggestion-chip" data-msg="Show cardiologists">Cardiologists</button>
+      <button class="suggestion-chip" data-msg="What is the blood test price?">Blood test price</button>
+      <button class="suggestion-chip" data-msg="I need an emergency ambulance">🚑 SOS</button>
+      <button class="suggestion-chip" data-msg="What is my appointment status?">My appointment</button>
+    </div>
+
+    <div id="chatbot-messages"></div>
+
+    <div class="chat-input-row">
+      <button id="voice-btn" title="Ask by voice"
+        style="border:1px solid #0d6efd; background:#eef4ff; border-radius:22px; min-width:44px;"><i
+          class="fa fa-microphone"></i></button>
+      <input type="text" id="chatbot-input" placeholder="Doctors, slots, prices...">
+      <button onclick="sendChatMessage()" class="btn btn-primary" style="min-width:62px;">Send</button>
+    </div>
+    <div class="px-2 pb-1 small text-muted d-flex justify-content-between">
+      <span id="voice-status">🎤 Tap the microphone to speak</span>
+      <span>Gemini AI • English</span>
+    </div>
+  </div>
+</div>

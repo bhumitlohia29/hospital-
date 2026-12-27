@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Invoice #{{ appt.id }}{% endblock %}
+{% block content %}
+<div class="glass-card p-4 mx-auto" style="max-width:720px;">
+  <div class="d-flex justify-content-between align-items-start">
+    <div>
+      <h5 class="fw-bold mb-1"><i class="fa fa-hospital text-primary"></i> City Hospital</h5>
+      <small class="text-muted">Indore • GSTIN: 23ABCDE1234F1Z5 • 0731-1234567</small>
+      <div class="mt-3">
+        <div class="fw-bold">{{ appt.patient.user.username }} <small class="text-muted">#{{ appt.patient.id }}</small></div>
+        <div class="small text-muted">{{ appt.patient.phone }} • {{ appt.patient.user.email }} • {{ appt.patient.address|default:"—" }}</div>
+      </div>
+    </div>
+    <div class="text-end">
+      <span class="badge bg-primary">INVOICE</span>
+      <div class="fw-bold mt-1">#INV-{{ appt.id }}-{{ appt.date|date:"Ymd" }}</div>
+      <div class="small text-muted">{{ appt.created_at|date:"d M Y, h:i A" }}</div>
+      <div class="mt-2"><span class="badge bg-{% if appt.status == 'approved' %}success{% else %}warning text-dark{% endif %}">{{ appt.status }}</span></div>
+    </div>
+  </div>
+  <hr>
+  <div class="row g-2 small">
+    <div class="col-6"><strong>Doctor:</strong> Dr. {{ appt.doctor.name }} ({{ appt.doctor.specialization }}) — {{ appt.doctor.qualifications }} • {{ appt.doctor.experience_years }} yrs</div>
+    <div class="col-6 text-end"><strong>Date:</strong> {{ appt.date }} {% if appt.time_slot %}{{ appt.time_slot.start_time }}–{{ appt.time_slot.end_time }}{% endif %}</div>
+    <div class="col-12"><strong>Reason:</strong> {{ appt.reason|default:"General consultation" }}</div>
+  </div>
+  <div class="table-responsive mt-3">
+    <table class="table table-bordered">
+      <thead class="table-primary"><tr><th>#</th><th>Description</th><th class="text-end">Amount</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Consultation — Dr. {{ appt.doctor.name }} <small class="text-muted">({{ appt.doctor.specialization }})</small></td><td class="text-end">₹{{ fee }}</td></tr>
+        <tr><td></td><td class="text-end fw-bold">Total</td><td class="text-end fw-bold">₹{{ fee }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="d-flex gap-2 mt-3">
+    <button onclick="window.print()" class="btn btn-dark"><i class="fa fa-print"></i> Print</button>
+    <a href="/dashboard/" class="btn btn-outline-primary">Back to Dashboard</a>
+    <span class="small text-muted">Dummy payment — for demo. Integrate Razorpay/Stripe in production.</span>
+  </div>
+</div>
+{% endblock %}

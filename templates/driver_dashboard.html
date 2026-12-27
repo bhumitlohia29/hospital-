@@ -1,0 +1,265 @@
+{% extends 'base.html' %}
+{% block title %}Driver Panel — Admin{% endblock %}
+{% block extra_head %}
+<style>
+  .driver-hero {
+    background: linear-gradient(135deg, #0d6efd 0%, #7b61ff 60%, #00d4ff 100%);
+    color: #fff;
+    border-radius: 16px;
+  }
+
+  .driver-card {
+    background: #fff;
+    border-radius: 16px;
+    border: 1px solid #eef2f8;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .07);
+    transition: transform .18s, box-shadow .18s;
+    overflow: hidden;
+  }
+
+  .driver-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 28px rgba(0, 0, 0, .12);
+  }
+
+  .driver-card.assigned {
+    border-left: 4px solid #ffc107;
+  }
+
+  .driver-card.pending {
+    border-left: 4px solid #6c757d;
+  }
+
+  .driver-card.in_progress {
+    border-left: 4px solid #0d6efd;
+    animation: pulseBorder 1.6s infinite;
+  }
+
+  @keyframes pulseBorder {
+    0% {
+      border-left-color: #0d6efd
+    }
+
+    50% {
+      border-left-color: #00d4ff
+    }
+
+    100% {
+      border-left-color: #0d6efd
+    }
+  }
+
+  .amb-pill {
+    background: #fff;
+    border: 1px solid #eef2f8;
+    border-radius: 12px;
+    padding: 10px;
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="driver-hero p-3 p-md-4 mb-3 d-flex flex-wrap justify-content-between align-items-center">
+  <div>
+    <h4 class="fw-bold mb-1"><i class="fa fa-ambulance"></i> Driver Panel <span
+        class="badge bg-white text-primary">Admin Only</span></h4>
+    <p class="mb-0 opacity-75 small">Navigate to the patient address. The patient will receive a “Driver is on the way +
+      live location” notification.</p>
+  </div>
+  <div class="d-flex gap-2 mt-2 mt-md-0">
+    <span class="badge bg-white text-primary" id="live-count">LIVE</span>
+    <a href="/map/" class="btn btn-light btn-sm">Map →</a>
+  </div>
+</div>
+
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md-3">
+    <div class="amb-pill text-center">
+      <div class="fw-bold fs-5" id="stat-pending">—</div><small class="text-muted">Pending</small>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="amb-pill text-center">
+      <div class="fw-bold fs-5 text-warning" id="stat-assigned">—</div><small class="text-muted">Assigned</small>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="amb-pill text-center">
+      <div class="fw-bold fs-5 text-primary" id="stat-progress">—</div><small class="text-muted">On the Way</small>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="amb-pill text-center">
+      <div class="fw-bold fs-5 text-success" id="stat-avail">—</div><small class="text-muted">Ambulances Free</small>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3" id="assign-list">
+  {% for a in assignments %}
+  <div class="col-12 col-md-6">
+    <div class="driver-card {{ a.status }} p-3 h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <h6 class="mb-1">#{{ a.id }} — {{ a.patient_name }} <span
+              class="badge bg-{% if a.priority == 'red' %}danger{% elif a.priority == 'yellow' %}warning text-dark{% else %}success{% endif %}">{{
+              a.priority }}</span></h6>
+          <p class="mb-1 small text-muted"><i class="fa fa-location-dot"></i> {{ a.address|default:"No address" }}
+            <br><code>{{ a.location_lat }}, {{ a.location_lng }}</code></p>
+          <p class="mb-1 small"><i class="fa fa-phone"></i> {{ a.patient_phone|default:"—" }} • <span
+              class="badge bg-info">{{ a.status }}</span></p>
+          {% if a.assigned_ambulance %}
+          <p class="mb-1 small"><i class="fa fa-ambulance text-success"></i> {{ a.assigned_ambulance.vehicle_number }} •
+            Driver: {{ a.assigned_ambulance.driver.user.username|default:"—" }} #{{
+            a.assigned_ambulance.driver.id|default:"—" }}</p>
+          {% else %}
+          <p class="mb-1 small text-warning"><i class="fa fa-clock"></i> Not yet assigned — assign below.</p>
+          {% endif %}
+        </div>
+        <span class="badge bg-dark">#{{ a.id }}</span>
+      </div>
+
+      {% if not a.assigned_ambulance %}
+      <div class="mt-2">
+        <label class="form-label small mb-1">Assign Ambulance</label>
+        <div class="input-group input-group-sm">
+          <select class="form-select assign-select" data-id="{{ a.id }}">
+            <option value="">Select ambulance...</option>
+            {% for amb in ambulances %}
+            <option value="{{ amb.id }}" {% if not amb.is_available %}disabled{% endif %}>{{ amb.vehicle_number }} {% if
+              amb.driver %}• {{ amb.driver.user.username }}{% endif %} {% if not amb.is_available %}(Busy){% endif %}
+            </option>
+            {% endfor %}
+          </select>
+          <button class="btn btn-dark btn-assign" data-id="{{ a.id }}">Assign & Go</button>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="btn-group w-100 mt-3">
+        <button class="btn btn-sm btn-primary" onclick="setStatus({{ a.id }},'in_progress')"><i
+            class="fa fa-person-running"></i> Reached / On Way</button>
+        <button class="btn btn-sm btn-success" onclick="setStatus({{ a.id }},'completed')"><i class="fa fa-check"></i>
+          Completed</button>
+        <a class="btn btn-sm btn-outline-dark" target="_blank"
+          href="https://www.openstreetmap.org/?mlat={{ a.location_lat }}&mlon={{ a.location_lng }}#map=16/{{ a.location_lat }}/{{ a.location_lng }}">Navigate</a>
+      </div>
+      <small class="text-muted d-block mt-2"><i class="fa fa-bell"></i> The patient receives a `Driver is on the way +
+        live location` notification when the status is `Assigned/On Way`.</small>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12">
+    <div class="alert alert-info"><i class="fa fa-check"></i> No active assignments — all completed.</div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card mt-4" style="border-radius:16px;">
+  <div class="card-body">
+    <h6><i class="fa fa-location-crosshairs text-primary"></i> Update my ambulance GPS (every 10 sec auto)</h6>
+    <p class="small text-muted">The driver can send live location from here. The patient can view it on the map while
+      the ambulance is on the way.</p>
+    <div class="row g-2">
+      <div class="col-12 col-md-6">
+        <select id="amb-id" class="form-select">
+          <option value="">Select ambulance...</option>
+          {% for amb in ambulances %}
+          <option value="{{ amb.id }}">{{ amb.vehicle_number }} • {{ amb.driver.user.username|default:"No driver" }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12 col-md-6 d-grid">
+        <button class="btn btn-dark" onclick="pushLocation()"><i class="fa fa-location-arrow"></i> Send current
+          location</button>
+      </div>
+    </div>
+    <div id="gps-msg" class="mt-2 small"></div>
+  </div>
+</div>
+
+<div class="card mt-3" style="border-radius:16px;">
+  <div class="card-header fw-bold">Ambulances — Live</div>
+  <div class="list-group list-group-flush" id="amb-list">
+    {% for amb in ambulances %}
+    <div class="list-group-item d-flex justify-content-between align-items-center">
+      <div><strong>{{ amb.vehicle_number }}</strong> • {{ amb.driver.user.username|default:"No driver" }} <small
+          class="text-muted">#{{ amb.driver.id|default:"—" }} • {{ amb.driver.phone|default:"" }}</small><br><small
+          class="text-muted">GPS: {{ amb.current_lat|default:"—" }}, {{ amb.current_lng|default:"—" }}</small></div>
+      <span class="badge bg-{% if amb.is_available %}success{% else %}warning text-dark{% endif %}">{% if
+        amb.is_available %}Free{% else %}Busy{% endif %}</span>
+    </div>
+    {% empty %}<div class="p-3 text-muted">No ambulances.</div>{% endfor %}
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+  gsap.from('.driver-card', { y: 14, opacity: 0, stagger: .08, duration: .45, ease: 'power2.out' });
+  gsap.from('.amb-pill', { y: 10, opacity: 0, stagger: .07, duration: .4, delay: .2 });
+
+  async function setStatus(id, st) {
+    const btn = event.target;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+    const r = await fetch(`/api/driver/assignments/${id}/status/`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: st }) });
+    if (r.ok) {
+      // animate success
+      gsap.to(btn, { scale: 1.08, duration: .12, yoyo: true, repeat: 1 });
+      setTimeout(() => location.reload(), 500);
+    } else {
+      alert('Failed: ' + await r.text());
+      btn.disabled = false;
+    }
+  }
+  document.querySelectorAll('.btn-assign').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.dataset.id;
+      const sel = document.querySelector(`.assign-select[data-id="${id}"]`);
+      const ambId = sel.value;
+      if (!ambId) { alert('Select ambulance'); return; }
+      btn.disabled = true;
+      btn.textContent = 'Assigning...';
+      const r = await fetch(`/api/emergency/requests/${id}/assign/`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ambulance_id: +ambId }) });
+      if (r.ok) { gsap.to(btn, { scale: 1.05, duration: .15 }); setTimeout(() => location.reload(), 600); }
+      else { alert('Assign failed: ' + await r.text()); btn.disabled = false; btn.textContent = 'Assign & Go'; }
+    });
+  });
+  function pushLocation() {
+    const id = document.getElementById('amb-id').value;
+    const msg = document.getElementById('gps-msg');
+    if (!id) { alert('Select ambulance ID'); return; }
+    msg.innerHTML = '<span class="text-info">Getting GPS...</span>';
+    navigator.geolocation.getCurrentPosition(async (p) => {
+      const r = await fetch('/api/driver/location/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ambulance_id: +id, lat: p.coords.latitude.toFixed(6), lng: p.coords.longitude.toFixed(6) }) });
+      if (r.ok) { msg.innerHTML = '<span class="text-success">✅ Location sent: ' + p.coords.latitude.toFixed(4) + ',' + p.coords.longitude.toFixed(4) + '</span>'; gsap.from(msg, { y: 6, opacity: 0, duration: .3 }); }
+      else msg.innerHTML = '<span class="text-danger">Failed</span>';
+    }, () => { msg.innerHTML = '<span class="text-warning">GPS blocked. Allow location.</span>'; }, { enableHighAccuracy: true, timeout: 8000 });
+  }
+  // auto GPS every 10s if ambulance selected
+  setInterval(() => {
+    const id = document.getElementById('amb-id').value;
+    if (id && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(p => {
+        fetch('/api/driver/location/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ambulance_id: +id, lat: p.coords.latitude, lng: p.coords.longitude }) });
+        const m = document.getElementById('gps-msg');
+        if (m) m.innerHTML = '<span class="text-muted small">Auto GPS sent ' + new Date().toLocaleTimeString() + '</span>';
+      });
+    }
+  }, 10000);
+  // live counts
+  async function refreshStats() {
+    try {
+      const r = await fetch('/api/emergency/requests/');
+      const d = await r.json();
+      const arr = Array.isArray(d) ? d : [];
+      document.getElementById('stat-pending').textContent = arr.filter(x => x.status === 'pending').length;
+      document.getElementById('stat-assigned').textContent = arr.filter(x => x.status === 'assigned').length;
+      document.getElementById('stat-progress').textContent = arr.filter(x => x.status === 'in_progress').length;
+      const ambR = await fetch('/api/emergency/ambulance/1/location/').catch(() => null);
+    } catch (e) { }
+  }
+  refreshStats();
+  setInterval(refreshStats, 10000);
+</script>
+{% endblock %}

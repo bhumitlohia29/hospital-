@@ -1,0 +1,302 @@
+{% extends 'base.html' %}
+{% block title %}Emergency SOS{% endblock %}
+{% block extra_head %}
+<style>
+  .sos-wrap {
+    position: relative;
+    width: 220px;
+    height: 220px;
+    margin: 18px auto;
+    display: grid;
+    place-items: center;
+  }
+
+  .sos-ripple {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 3px solid rgba(220, 53, 69, .35);
+    animation: ripple 1.8s infinite;
+  }
+
+  .sos-ripple.ripple2 {
+    animation-delay: .9s;
+  }
+
+  @keyframes ripple {
+    0% {
+      transform: scale(.82);
+      opacity: .9
+    }
+
+    100% {
+      transform: scale(1.35);
+      opacity: 0
+    }
+  }
+
+  .sos-button {
+    position: relative;
+    z-index: 2;
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    border: none;
+    background: radial-gradient(circle at 30% 30%, #ff6b6b, #c80000 60%, #8b0000);
+    color: #fff;
+    font-size: 2.6rem;
+    font-weight: 900;
+    letter-spacing: 1px;
+    box-shadow: 0 12px 36px rgba(200, 0, 0, .38), inset 0 2px 10px rgba(255, 255, 255, .35);
+    transition: transform .12s;
+  }
+
+  .sos-button:active {
+    transform: scale(.96);
+  }
+
+  .sos-button.success {
+    background: radial-gradient(circle at 30% 30%, #00d68f, #007a4d);
+    box-shadow: 0 12px 36px rgba(0, 180, 120, .35);
+  }
+
+  .sos-card {
+    background: #fff;
+    border-radius: 16px;
+    border: 1px solid #eef2f8;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .07);
+  }
+
+  .sos-input {
+    border-radius: 12px;
+    padding-left: 42px;
+  }
+
+  .sos-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #6c757d;
+  }
+
+  .confetti {
+    position: fixed;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    pointer-events: none;
+    z-index: 2000;
+  }
+</style>
+{% endblock %}
+{% block content %}
+<div class="text-center py-3">
+  <h3 class="fw-bold" style="color:#c80000; letter-spacing:.3px;">Emergency? <span class="text-danger">Press SOS</span>
+  </h3>
+  <p class="text-muted mb-1">Your GPS location will be shared with the ambulance. <span
+      class="badge bg-danger-subtle text-danger border">1-Tap</span></p>
+  <p class="small text-muted">Driver information is shown only when the ambulance is <b>on the way (assigned/in
+      progress)</b>.</p>
+
+  <div class="sos-wrap" id="sos-wrap">
+    <div class="sos-ripple"></div>
+    <div class="sos-ripple ripple2"></div>
+    <button id="sos-btn" class="sos-button">SOS</button>
+  </div>
+  <div id="sos-status" class="small fw-bold text-danger" style="min-height:18px;"></div>
+</div>
+
+<div class="row justify-content-center g-3">
+  <div class="col-12 col-md-7 col-lg-5">
+    <div class="sos-card p-3">
+      <h6 class="fw-bold mb-3"><i class="fa fa-id-card text-primary"></i> Your Details</h6>
+      <div class="position-relative mb-2">
+        <i class="fa fa-user sos-icon"></i>
+        <input id="sos-name" class="form-control sos-input" placeholder="Your name (e.g. Soumil Gurjar)">
+      </div>
+      <div class="position-relative mb-2">
+        <i class="fa fa-phone sos-icon"></i>
+        <input id="sos-phone" class="form-control sos-input" placeholder="Phone (10 digits)">
+      </div>
+      <div class="position-relative mb-2">
+        <i class="fa fa-triangle-exclamation sos-icon" style="color:#dc3545;"></i>
+        <select id="sos-priority" class="form-select sos-input">
+          <option value="red">🔴 Critical — urgent</option>
+          <option value="yellow">🟡 Moderate</option>
+          <option value="green" selected>🟢 Minor</option>
+        </select>
+      </div>
+      <div class="position-relative mb-3">
+        <i class="fa fa-location-dot sos-icon"></i>
+        <input id="sos-addr" class="form-control sos-input" placeholder="Address / landmark (123, MR10 Indore)">
+      </div>
+      <div id="sos-msg"></div>
+      <p class="small text-muted mt-2 mb-0"><i class="fa fa-lock"></i> Private • Driver phone only when on the way.
+        Patient info admin-only.</p>
+    </div>
+
+    {% if user.is_authenticated and user.is_staff %}
+    <!-- Driver LIVE - Admin only (moved from patient) -->
+    <div id="driver-live-card" class="card mt-3 border-success shadow-sm" style="border-width:2px; display:none;">
+      <div class="card-header bg-success text-white fw-bold d-flex justify-content-between align-items-center">
+        <span><i class="fa fa-ambulance"></i> Driver On The Way — LIVE <span
+            class="badge bg-white text-success">Admin</span></span>
+        <span class="badge bg-white text-success" id="driver-status-badge">—</span>
+      </div>
+      <div class="card-body p-3" id="driver-live-body"></div>
+      <div class="p-2">
+        <div id="sos-mini-map" style="height:200px; border-radius:12px; border:1px solid #e5eaf3;"></div>
+        <small class="text-muted">Live GPS har 10s • Admin only</small>
+      </div>
+    </div>
+    {% else %}
+    <div class="alert alert-light border small text-muted mt-3"><i class="fa fa-lock"></i> Driver details are
+      admin-only. You will receive a “Driver is on the way” notification after assignment.</div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script>
+  // GSAP animations
+  gsap.from('.sos-card', { y: 16, opacity: 0, duration: .5, delay: .2 });
+  gsap.to('.sos-button', { scale: 1.04, duration: .6, repeat: -1, yoyo: true, ease: 'sine.inOut' });
+  let miniMap = null, sosMarker = null, ambMarker = null;
+
+  function confettiBurst() {
+    const colors = ['#0d6efd', '#00d68f', '#ff3b30', '#ffb703', '#7b61ff'];
+    for (let i = 0; i < 22; i++) {
+      const el = document.createElement('div');
+      el.className = 'confetti';
+      el.style.left = (50 + (Math.random() * 20 - 10)) + '%';
+      el.style.top = '38%';
+      el.style.background = colors[i % colors.length];
+      document.body.appendChild(el);
+      gsap.to(el, { y: 260 + Math.random() * 180, x: (Math.random() * 200 - 100), rotation: Math.random() * 720, opacity: 0, duration: .9 + Math.random() * .6, ease: 'power2.out', onComplete: () => el.remove() });
+    }
+  }
+  function shakeBtn() {
+    gsap.fromTo('#sos-btn', { x: -4 }, { x: 4, duration: .07, repeat: 5, yoyo: true, onComplete: () => gsap.set('#sos-btn', { x: 0 }) });
+  }
+
+  document.getElementById('sos-btn').addEventListener('click', async () => {
+    const btn = document.getElementById('sos-btn');
+    const status = document.getElementById('sos-status');
+    const msg = document.getElementById('sos-msg');
+    // validation animation
+    const name = document.getElementById('sos-name').value.trim();
+    const phone = document.getElementById('sos-phone').value.trim();
+    if (phone && !/^[6-9]\d{9}$/.test(phone)) {
+      status.textContent = '⚠️ Phone 10 digits (6-9 se start)';
+      shakeBtn();
+      gsap.from('#sos-phone', { x: -4, duration: .1, repeat: 3, yoyo: true });
+      return;
+    }
+    status.textContent = '📍 Getting your GPS location...';
+    msg.innerHTML = '';
+    btn.style.pointerEvents = 'none';
+    gsap.to(btn, { scale: .92, duration: .12, yoyo: true, repeat: 1 });
+    // haptic
+    if (navigator.vibrate) navigator.vibrate(40);
+
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      status.textContent = '🚀 Sending SOS...';
+      const body = {
+        patient_name: document.getElementById('sos-name').value || 'Guest',
+        patient_phone: phone,
+        location_lat: pos.coords.latitude.toFixed(6),
+        location_lng: pos.coords.longitude.toFixed(6),
+        address: document.getElementById('sos-addr').value || '',
+        priority: document.getElementById('sos-priority').value
+      };
+      try {
+        function getCookie(name) { const v = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)'); return v ? v.pop() : ''; }
+        const r = await fetch('/api/patient/sos/', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') }, credentials: 'same-origin', body: JSON.stringify(body) });
+        if (r.ok) {
+          const d = await r.json();
+          status.textContent = '';
+          msg.innerHTML = `<div class="alert alert-success border-success d-flex align-items-center gap-2"><i class="fa fa-check-circle fs-4"></i><div><strong>SOS sent! Request #${d.id}.</strong> Ambulance response started.<br><small>The live driver card will appear after assignment.</small></div></div>`;
+          btn.textContent = '✓';
+          btn.classList.add('success');
+          confettiBurst();
+          gsap.from('#sos-msg .alert', { y: 12, opacity: 0, duration: .4 });
+          startDriverPoll(d.id);
+        } else {
+          const t = await r.text();
+          msg.innerHTML = '<div class="alert alert-danger">Failed: ' + t.slice(0, 200) + '<br>Call 108 immediately!</div>';
+          status.textContent = '';
+          shakeBtn();
+        }
+      } catch (e) {
+        msg.innerHTML = '<div class="alert alert-danger">Network error. Call 108!</div>';
+        status.textContent = '';
+      } finally { btn.style.pointerEvents = 'auto'; }
+    }, (err) => {
+      msg.innerHTML = '<div class="alert alert-warning"><i class="fa fa-location-crosshairs"></i> GPS blocked. Allow location or call 108. (' + err.message + ')</div>';
+      status.textContent = '';
+      btn.style.pointerEvents = 'auto';
+      shakeBtn();
+    }, { enableHighAccuracy: true, timeout: 9000 });
+  });
+
+  let pollTimer = null, lastReqId = null;
+  function startDriverPoll(reqId) {
+    lastReqId = reqId;
+    loadDriver(reqId);
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(() => loadDriver(reqId), 8000);
+  }
+  async function loadDriver(reqId) {
+    try {
+      const r = await fetch('/api/emergency/requests/');
+      const list = await r.json();
+      const arr = Array.isArray(list) ? list : (list.results || []);
+      let req = arr.find(x => x.id === reqId) || arr.find(x => x.assigned_ambulance && ['assigned', 'in_progress'].includes(x.status));
+      const card = document.getElementById('driver-live-card');
+      const body = document.getElementById('driver-live-body');
+      const badge = document.getElementById('driver-status-badge');
+      if (!req || !req.assigned_ambulance || !['assigned', 'in_progress'].includes(req.status)) {
+        card.style.display = 'none';
+        return;
+      }
+      // only on the way show driver
+      if (!req.driver_name) {
+        card.style.display = 'none';
+        return;
+      }
+      card.style.display = 'block';
+      badge.textContent = req.status;
+      body.innerHTML = `
+      <h6 class="mb-1"><i class="fa fa-user text-success"></i> ${req.driver_name} <small class="text-muted">#${req.driver_id || '—'}</small> <span class="badge bg-success">${req.priority}</span></h6>
+      <p class="mb-1 small"><i class="fa fa-phone"></i> ${req.driver_phone} • License: <code>${req.driver_license}</code> • ⭐ ${req.driver_rating}</p>
+      <p class="mb-1 small"><i class="fa fa-ambulance text-danger"></i> <b>${req.ambulance_number}</b> #${req.ambulance_id || ''} • <span class="badge bg-secondary">${req.ambulance_lat ? req.ambulance_lat + ',' + req.ambulance_lng : 'GPS pending'}</span></p>
+      <p class="mb-0 small text-muted">SOS #${req.id} • Patient: ${req.patient_name} • ${req.address || ''}</p>
+      <div class="mt-2 d-flex gap-2">
+        <a target="_blank" href="https://www.openstreetmap.org/?mlat=${req.location_lat}&mlon=${req.location_lng}#map=16/${req.location_lat}/${req.location_lng}" class="btn btn-sm btn-outline-primary">Patient Location →</a>
+        ${req.ambulance_lat ? `<a target="_blank" href="https://www.openstreetmap.org/?mlat=${req.ambulance_lat}&mlon=${req.ambulance_lng}#map=16/${req.ambulance_lat}/${req.ambulance_lng}" class="btn btn-sm btn-outline-success">Ambulance Live →</a>` : ''}
+      </div>`;
+      gsap.from(card, { y: 10, opacity: 0, duration: .35 });
+      // mini map
+      if (!miniMap) {
+        miniMap = L.map('sos-mini-map').setView([parseFloat(req.location_lat), parseFloat(req.location_lng)], 14);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(miniMap);
+      } else {
+        miniMap.setView([parseFloat(req.location_lat), parseFloat(req.location_lng)], 14);
+      }
+      if (sosMarker) miniMap.removeLayer(sosMarker);
+      if (ambMarker) miniMap.removeLayer(ambMarker);
+      sosMarker = L.marker([parseFloat(req.location_lat), parseFloat(req.location_lng)]).addTo(miniMap).bindPopup('You (SOS #' + req.id + ')');
+      if (req.ambulance_lat) {
+        ambMarker = L.marker([parseFloat(req.ambulance_lat), parseFloat(req.ambulance_lng)], { icon: L.divIcon({ html: '🚑', className: '', iconSize: [24, 24] }) }).addTo(miniMap).bindPopup('Ambulance ' + req.ambulance_number);
+      }
+      setTimeout(() => miniMap.invalidateSize(), 200);
+    } catch (e) { }
+  }
+  // auto-poll last SOS on load (for demo)
+  fetch('/api/emergency/requests/').then(r => r.json()).then(d => { const arr = Array.isArray(d) ? d : []; const last = arr.find(x => ['assigned', 'in_progress'].includes(x.status) && x.driver_name); if (last) startDriverPoll(last.id); });
+</script>
+{% endblock %}

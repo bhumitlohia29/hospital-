@@ -1,0 +1,461 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>City Hospital — Receptionist & Emergency System | Fast, Mobile-First</title>
+  <meta name="description"
+    content="Book appointments, SOS ambulance in 1 tap, live maps, AI chatbot Hindi/English. Django + Bootstrap + Leaflet + Gemini.">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <link rel="stylesheet" href="{% static 'css/landing.css' %}">
+  <link rel="manifest" href="{% static 'manifest.json' %}">
+</head>
+
+<body class="landing-body">
+
+  <nav class="navbar navbar-expand-lg sticky-top navbar-landing py-2">
+    <div class="container">
+      <a class="navbar-brand fw-bold" href="/"><i class="fa-solid fa-hospital text-primary"></i> City Hospital</a>
+      <button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#nav"><span
+          class="navbar-toggler-icon"></span></button>
+      <div id="nav" class="collapse navbar-collapse">
+        <ul class="navbar-nav ms-auto align-items-lg-center gap-2">
+          <li class="nav-item"><a class="nav-link" href="#features">Features</a></li>
+          <li class="nav-item"><a class="nav-link" href="#how">How it works</a></li>
+          <li class="nav-item"><a class="nav-link" href="#doctors">Doctors</a></li>
+          <li class="nav-item"><a class="nav-link" href="#map">Live Map</a></li>
+          <li class="nav-item"><a class="btn btn-outline-primary" href="/dashboard/"><i class="fa fa-calendar"></i> Book
+              Appointment</a></li>
+          <li class="nav-item"><a class="btn btn-danger" href="/sos/"><i class="fa fa-siren"></i> SOS</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="blob blob-a"></div>
+    <div class="blob blob-b"></div>
+    <div class="container position-relative">
+      <div class="row g-4 align-items-center">
+        <div class="col-lg-6">
+          <span class="badge bg-primary-subtle text-primary border mb-2"><i class="fa fa-bolt"></i> Mobile-first •
+            Gemini AI • Live Maps</span>
+          <h1 class="fw-bold">Hospital Receptionist <br><span class="typed">Book Appointments</span></h1>
+          <p class="lead text-secondary mt-2">Book slots, approve in one tap, send an SOS with GPS, track ambulances
+            live, use the AI assistant, and receive SMS/email alerts.</p>
+          <div class="d-flex flex-wrap gap-2 mt-3">
+            <a href="/dashboard/" class="btn btn-primary btn-lg px-4"><i class="fa fa-calendar-check"></i> Book
+              Appointment</a>
+            <a href="/sos/" class="btn btn-danger btn-lg"><i class="fa fa-ambulance"></i> Emergency SOS</a>
+          </div>
+          <div class="d-flex gap-2 mt-3 small text-muted">
+            <span><i class="fa fa-check text-success"></i> Bootstrap 5.3</span>
+            <span><i class="fa fa-check text-success"></i> Leaflet + OSM (free)</span>
+            <span><i class="fa fa-check text-success"></i> Django 5 + DRF</span>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="hero-card p-3 float">
+            <div class="d-flex justify-content-between align-items-center">
+              <strong><i class="fa fa-siren text-danger"></i> Emergency • Indore</strong><span
+                class="badge bg-danger">LIVE</span>
+            </div>
+            <div id="hero-map" class="map-preview mt-2" style="height:260px;"></div>
+            <div class="row g-2 mt-2 text-center">
+              <div class="col-4">
+                <div class="stats-card py-2">
+                  <div class="fw-bold fs-4" data-count="18">0</div><small>Free Slots</small>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="stats-card py-2">
+                  <div class="fw-bold fs-4 text-primary" data-count="3">0</div><small>Doctors</small>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="stats-card py-2">
+                  <div class="fw-bold fs-4 text-success" data-count="42">0</div><small>Today SOS</small>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="marquee"><span>
+      ⚡ Mobile-first • 44px touch targets • Hamburger menu • Swipe to cancel • PWA offline • Gemini AI • MSG91 SMS •
+      SendGrid Email • Docker + Gunicorn + Nginx • &nbsp;
+      ⚡ Mobile-first • 44px touch targets • Hamburger menu • Swipe to cancel • PWA offline • Gemini AI • MSG91 SMS •
+      SendGrid Email • Docker + Gunicorn + Nginx • &nbsp;
+    </span></div>
+
+  <section id="features" class="py-5">
+    <div class="container">
+      <div class="text-center mb-4 reveal">
+        <h2 class="fw-bold">Patient & Emergency — Exactly What You Need</h2>
+        <p class="text-secondary">Only two cards — Patient Panel + SOS • Everything else stays private</p>
+      </div>
+      <div class="row g-4 justify-content-center">
+        <div class="col-12 col-md-6">
+          <div class="feature-card text-center p-4 h-100">
+            <div class="text-primary" style="font-size:2.6rem;"><i class="fa fa-calendar-plus"></i></div>
+            <h4 class="mt-2">Patient Booking</h4>
+            <p class="text-secondary small">Dedicated landing → Doctor gallery, 3-step flow, services, FAQ. Then Book.
+            </p>
+            <div class="d-flex justify-content-center gap-2 flex-wrap">
+              <a href="/patient/" class="btn btn-primary px-4">Explore Patient →</a>
+              <a href="/dashboard/" class="btn btn-outline-primary">Dashboard</a>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-md-6">
+          <div class="feature-card text-center p-4 h-100" style="border:2px solid #ffcccc;">
+            <div class="text-danger" style="font-size:2.6rem;"><i class="fa fa-ambulance"></i></div>
+            <h4 class="mt-2">Emergency SOS</h4>
+            <p class="text-secondary small">Dedicated SOS landing → Live fleet, 4-step flow, map preview. Then 1-tap
+              SOS.</p>
+            <div class="d-flex justify-content-center gap-2 flex-wrap">
+              <a href="/emergency/" class="btn btn-danger px-4">Explore SOS →</a>
+              <a href="/sos/" class="btn btn-outline-danger">Try SOS</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Current Patient LIVE — Admin only (private) -->
+  {% if user.is_authenticated and user.is_staff %}
+  <section id="current-patient" class="py-4 bg-white border-top border-bottom">
+    <div class="container">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 reveal">
+        <div>
+          <h4 class="fw-bold mb-1"><i class="fa fa-stethoscope text-primary"></i> Current Patient — Live <span
+              class="badge bg-dark">Admin Only</span></h4>
+          <small class="text-secondary">Who is being served right now, auto-refresh every 10s — only admin sees
+            this</small>
+        </div>
+        <span class="badge bg-danger" style="animation: sosPulse 1.6s infinite;"><i class="fa fa-circle"></i>
+          LIVE</span>
+      </div>
+      <div id="current-patient-card" class="row g-3">
+        <div class="col-12 text-center py-4 text-muted">Loading current patient...</div>
+      </div>
+      <div class="mt-3 d-flex gap-2">
+        <a href="/dashboard/" class="btn btn-outline-primary btn-sm"><i class="fa fa-eye"></i> View Patient Panel</a>
+        <button onclick="loadCurrentPatient()" class="btn btn-outline-secondary btn-sm"><i class="fa fa-rotate"></i>
+          Refresh</button>
+      </div>
+    </div>
+  </section>
+  {% else %}
+  <section class="py-3 bg-light border-top border-bottom">
+    <div class="container text-center small text-muted">
+      <i class="fa fa-lock"></i> Patient queue is private — only admins see it. Patients see driver info only when <b>on
+        the way</b>.
+    </div>
+  </section>
+  {% endif %}
+
+  <section id="how" class="py-5"
+    style="background: linear-gradient(180deg,#ffffff 0%, #f7f9ff 100%); border-top:1px solid #eef2f8; border-bottom:1px solid #eef2f8;">
+    <div class="container">
+      <div class="text-center mb-4 reveal">
+        <h3 class="fw-bold">How It Works — <span class="text-primary">In Two Simple Taps</span></h3>
+        <p class="text-secondary mb-0">Patient Booking + Emergency SOS • Everything else stays private and automatic</p>
+      </div>
+      <div class="row g-4 align-items-start">
+        <!-- Left stepper -->
+        <div class="col-lg-7">
+          <div class="how-stepper position-relative">
+            <div class="stepper-line"></div>
+
+            <div class="how-step reveal">
+              <div class="step-icon">1</div>
+              <div class="flex-grow-1">
+                <div class="d-flex align-items-center gap-2">
+                  <h6 class="mb-0">Book an Appointment</h6><span
+                    class="badge bg-primary-subtle text-primary border">/dashboard/</span>
+                </div>
+                <p class="small text-secondary mb-1 mt-1">Choose a doctor, date, and slot. <b>Pending → Approved</b> →
+                  SMS/email confirmation. Swipe left to cancel.</p>
+                <a href="/dashboard/" class="btn btn-sm btn-primary">Book Now →</a>
+              </div>
+              <div class="d-none d-md-block text-primary fs-4"><i class="fa fa-calendar-check"></i></div>
+            </div>
+
+            <div class="how-step reveal" style="opacity:.92;">
+              <div class="step-icon">2</div>
+              <div class="flex-grow-1">
+                <div class="d-flex align-items-center gap-2">
+                  <h6 class="mb-0">Emergency SOS — 1 Tap</h6><span class="badge bg-danger">GPS Live</span>
+                </div>
+                <p class="small text-secondary mb-1 mt-1">Press SOS → GPS and priority (🔴 critical / 🟡 moderate / 🟢
+                  minor) →
+                  Live reception tracking with driver GPS every 10 seconds.</p>
+                <a href="/sos/" class="btn btn-sm btn-danger">Try SOS →</a>
+              </div>
+              <div class="d-none d-md-block text-danger fs-4"><i class="fa fa-ambulance"></i></div>
+            </div>
+
+            <div class="how-step reveal" style="background: #f8f9fa; opacity:.85;">
+              <div class="step-icon" style="font-size:.9rem;"><i class="fa fa-lock"></i></div>
+              <div class="flex-grow-1">
+                <div class="d-flex align-items-center gap-2">
+                  <h6 class="mb-0">Receptionist Approves <span class="badge bg-dark">Private</span></h6>
+                </div>
+                <p class="small text-secondary mb-1">Staff only: <code>/admin-dashboard/</code> → ✓ Approve / ✗ Reject →
+                  automatic notification. <span class="text-muted">(Log in at <code>/login/</code>)</span></p>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Right highlight cards -->
+        <div class="col-lg-5">
+          <div class="row g-3">
+            <div class="col-12">
+              <div class="how-pill d-flex gap-3 text-start align-items-center reveal">
+                <div class="fs-3 text-success"><i class="fa fa-shield-halved"></i></div>
+                <div>
+                  <h6 class="mb-1">Secure & Private <span class="badge bg-success">Staff only</span></h6>
+                  <small class="text-secondary">Admin panel hidden from nav too — only <code>is_staff</code> sees it.
+                    APIs: <code>IsAdminUser</code> (401 if guest).</small>
+                </div>
+              </div>
+            </div>
+            <div class="col-12">
+              <div class="how-pill d-flex gap-3 text-start align-items-center reveal"
+                style="background: linear-gradient(135deg,#0d6efd 0%, #7b61ff 100%); color:#fff; border:none;">
+                <div class="fs-3"><i class="fa fa-rocket"></i></div>
+                <div>
+                  <h6 class="mb-1 text-white">View Current Patient</h6>
+                  <small class="opacity-75">Live queue above 👆 • <span id="how-live-count">—</span> appointments
+                    scheduled today</small>
+                </div>
+                <a href="#current-patient" class="btn btn-light btn-sm ms-auto">View →</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="doctors" class="py-5">
+    <div class="container">
+      <div class="d-flex justify-content-between align-items-end reveal">
+        <div>
+          <h3 class="fw-bold mb-1">Meet Our Doctors</h3>
+          <p class="text-secondary mb-0">Cardiologist • Orthopedic • General</p>
+        </div>
+      </div>
+      <div class="row g-3 mt-2">
+        {% for d in doctors %}
+        <div class="col-12 col-md-6 col-lg-4">
+          <div class="doctor-card h-100">
+            <div
+              style="height:160px;background:linear-gradient(135deg,#0d6efd 0%,#7b61ff 100%); display:grid;place-items:center;color:#fff;font-size:3rem;">
+              <i class="fa fa-user-doctor"></i>
+            </div>
+            <div class="p-3">
+              <h6 class="mb-1">{{ d.name }} <span class="badge bg-primary-subtle text-primary">{{ d.specialization
+                  }}</span></h6>
+              <small class="text-secondary">{{ d.qualifications }} • {{ d.experience_years }} yrs • ⭐ {{ d.rating
+                }}</small><br>
+              <span class="fw-bold">₹{{ d.consultation_fee }}</span>
+            </div>
+          </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+          <div class="doctor-card p-4 text-center text-muted">No doctors yet.</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section id="map" class="py-5 bg-white border-top">
+    <div class="container">
+      <div class="row g-4 align-items-start">
+        <div class="col-lg-6 reveal">
+          <h3 class="fw-bold"><i class="fa fa-map-location-dot text-primary"></i> Live Emergency Map — Patient Sees
+            Driver Info</h3>
+          <p class="text-secondary">Indore center (22.7196, 75.8577). Each SOS is a colored circle (🔴 critical).</p>
+          {% if user.is_authenticated and user.is_staff %}
+          <div class="card border-0 shadow-sm mb-3" style="background:#f0f8ff;">
+            <div class="card-body p-3">
+              <h6 class="fw-bold mb-2"><i class="fa fa-id-badge text-primary"></i> Admin: What does the patient see?
+                <span class="badge bg-success">Admin only</span>
+              </h6>
+              <div class="row g-2 small">
+                <div class="col-6"><i class="fa fa-user text-primary"></i> <b>Driver Name</b><br><span
+                    class="text-muted">e.g. Ramesh Kumar</span></div>
+                <div class="col-6"><i class="fa fa-hashtag text-primary"></i> <b>Driver ID</b><br><span
+                    class="text-muted">#12 • License MH14-2023-001</span></div>
+                <div class="col-6"><i class="fa fa-phone text-success"></i> <b>Driver Phone</b><br><span
+                    class="text-muted">+91 90000 00000</span></div>
+                <div class="col-6"><i class="fa fa-ambulance text-danger"></i> <b>Ambulance No</b><br><span
+                    class="text-muted">MP09-AB-1234</span></div>
+                <div class="col-12"><i class="fa fa-location-dot text-danger"></i> <b>Live GPS</b> • every 10s update •
+                  rating ⭐ 4.8</div>
+              </div>
+            </div>
+          </div>
+          {% else %}
+          <div class="alert alert-light border small text-muted"><i class="fa fa-lock"></i> Driver details are private
+            and visible only to admins. Patients receive a notification after the ambulance is on the way.</div>
+          {% endif %}
+          <ul class="small text-secondary">
+            <li>Free — OpenStreetMap, no API key.</li>
+            <li>After SOS assignment, admin sees driver card (hidden publicly).</li>
+            <li>Driver flow <code>/driver/</code> (URL only, hidden from nav) → Reached → Completed.</li>
+          </ul>
+          <div class="d-flex gap-2"><a href="/map/" class="btn btn-primary">Full Map →</a></div>
+          {% if user.is_authenticated and user.is_staff %}
+          <!-- Live driver preview — Admin only -->
+          <div id="landing-driver-card" class="card mt-3 border-success" style="border-width:2px; display:none;">
+            <div class="card-header bg-success text-white fw-bold d-flex justify-content-between"><span><i
+                  class="fa fa-ambulance"></i> Assigned Ambulance — LIVE <span
+                  class="badge bg-white text-success">Admin</span></span><span class="badge bg-white text-success"
+                id="landing-driver-status">—</span></div>
+            <div class="card-body p-3" id="landing-driver-body"></div>
+          </div>
+          {% endif %}
+        </div>
+        <div class="col-lg-6 reveal">
+          <div id="landing-map" class="map-preview"></div>
+          <small class="text-muted d-block mt-2">Click a map circle to view the patient and driver popup. Auto-refreshes
+            every 15 seconds.</small>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta my-4">
+    <div class="container py-4 text-center">
+      <h3 class="fw-bold">Ready to deploy?</h3>
+      <p class="mb-3 opacity-75">pip install → migrate → runserver — or docker compose up. API docs at /api/docs/ .</p>
+      <div class="d-flex justify-content-center gap-2 flex-wrap">
+        <a href="/dashboard/" class="btn btn-light btn-lg"><i class="fa fa-rocket"></i> Start Booking</a>
+        <a href="/api/docs/" class="btn btn-outline-light btn-lg">Explore APIs</a>
+      </div>
+    </div>
+  </section>
+
+  <footer class="py-4 text-center text-secondary small border-top">
+    <div class="container">
+      City Hospital • Django 5/6 • DRF • Bootstrap 5.3 • Leaflet + OSM • GSAP • Chart.js • Gemini AI • MSG91 + SendGrid
+      (4445.soumilgurjar951@gmail.com) • PWA<br>
+      <span class="text-muted">© 2026 — Built mobile-first. Test on Chrome DevTools Device Mode.</span>
+    </div>
+  </footer>
+
+  {% include 'chatbot_widget.html' %}
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="{% static 'js/main.js' %}"></script>
+  <script src="{% static 'js/chatbot.js' %}"></script>
+  <script src="{% static 'js/landing.js' %}"></script>
+  <script>
+    (function () {
+      const hMap = L.map('hero-map', { zoomControl: false }).setView([22.7196, 75.8577], 13);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(hMap);
+      fetch('/api/emergency/requests/').then(r => r.json()).then(d => { (d || []).slice(0, 12).forEach(q => { if (q.location_lat) L.circleMarker([+q.location_lat, +q.location_lng], { radius: 7, color: q.priority === 'red' ? 'red' : q.priority === 'yellow' ? 'orange' : 'green' }).addTo(hMap); }); });
+      const lMap = L.map('landing-map').setView([22.7196, 75.8577], 13);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(lMap);
+      fetch('/api/emergency/requests/').then(r => r.json()).then(d => { (d || []).slice(0, 30).forEach(q => { if (q.location_lat) L.marker([+q.location_lat, +q.location_lng]).addTo(lMap).bindPopup(q.patient_name + ' ' + q.status); }); });
+    })();
+    async function loadCurrentPatient() {
+      const wrap = document.getElementById('current-patient-card');
+      try {
+        const r = await fetch('/api/patient/current/');
+        const d = await r.json();
+        if (!d.current && (!d.queue || !d.queue.length)) {
+          wrap.innerHTML = `<div class="col-12"><div class="alert alert-info text-center">No appointments today. <a href="/dashboard/">Book now →</a></div></div>`;
+          return;
+        }
+        const cur = d.current;
+        const nxt = d.next;
+        const q = d.queue || [];
+        wrap.innerHTML = `
+      <div class="col-12 col-lg-7">
+        <div class="card border-primary shadow-sm h-100" style="border-width:2px;">
+          <div class="card-header bg-primary text-white fw-bold d-flex justify-content-between">
+            <span><i class="fa fa-user-doctor"></i> Currently Serving</span>
+            <span class="badge bg-white text-primary">${cur ? cur.status : 'Wait'}</span>
+          </div>
+          <div class="card-body">
+            ${cur ? `
+              <h5 class="mb-1">${cur.patient_name || 'Patient #' + cur.patient} <small class="text-muted">#${cur.id}</small></h5>
+              <p class="mb-1"><i class="fa fa-stethoscope"></i> Dr. ${cur.doctor_name} • ${cur.specialization || ''}</p>
+              <p class="mb-1"><i class="fa fa-calendar"></i> ${cur.date} • ${cur.slot_start || ''}${cur.slot_end ? '-' + cur.slot_end : ''}</p>
+              <p class="small text-muted">${cur.reason || ''}</p>
+              <span class="badge bg-success">${cur.status}</span>
+            ` : `<p class="text-muted">No current patient — next up.</p>`}
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-lg-5">
+        <div class="card h-100">
+          <div class="card-header fw-bold"><i class="fa fa-list"></i> Next / Queue (Today)</div>
+          <div class="list-group list-group-flush">
+            ${nxt ? `<div class="list-group-item d-flex justify-content-between align-items-center"><div><strong>Next:</strong> ${nxt.patient_name || 'Patient #' + nxt.patient}<br><small>${nxt.doctor_name} • ${nxt.date}</small></div><span class="badge bg-warning text-dark">${nxt.status}</span></div>` : ''}
+            ${q.slice(nxt ? 1 : 0, 4).map(x => `<div class="list-group-item d-flex justify-content-between"><span>${x.patient_name || 'Patient #' + x.patient} • ${x.doctor_name}</span><span class="badge bg-secondary">${x.status}</span></div>`).join('') || '<div class="list-group-item text-muted small">Queue empty</div>'}
+          </div>
+        </div>
+      </div>`;
+        gsap.from('#current-patient-card .card', { y: 12, opacity: 0, stagger: .08, duration: .4 });
+      } catch (e) {
+        wrap.innerHTML = '<div class="col-12 text-danger small">Load failed: ' + e + '</div>';
+      }
+    }
+    loadCurrentPatient();
+    setInterval(loadCurrentPatient, 10000);
+    async function loadLandingDriver() {
+      try {
+        const r = await fetch('/api/emergency/requests/');
+        const list = await r.json();
+        const arr = Array.isArray(list) ? list : (list.results || []);
+        const assigned = arr.find(x => x.assigned_ambulance && x.driver_name);
+        const card = document.getElementById('landing-driver-card');
+        const body = document.getElementById('landing-driver-body');
+        const badge = document.getElementById('landing-driver-status');
+        if (!assigned) { card.style.display = 'none'; return; }
+        card.style.display = 'block';
+        badge.textContent = assigned.status;
+        body.innerHTML = `
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <h6 class="mb-1"><i class="fa fa-user"></i> ${assigned.driver_name} <small class="text-muted">#${assigned.driver_id || '—'}</small></h6>
+          <p class="mb-1 small"><i class="fa fa-phone"></i> ${assigned.driver_phone || '—'} • License: ${assigned.driver_license || '—'} • ⭐ ${assigned.driver_rating || '5.0'}</p>
+          <p class="mb-1 small"><i class="fa fa-ambulance"></i> <b>${assigned.ambulance_number || '—'}</b> • <span class="badge bg-secondary">${assigned.ambulance_lat ? assigned.ambulance_lat + ',' + assigned.ambulance_lng : 'No GPS'}</span></p>
+          <p class="mb-0 small text-muted">Patient: ${assigned.patient_name} • Priority ${assigned.priority} • SOS #${assigned.id}</p>
+        </div>
+        <span class="badge bg-danger">${assigned.priority}</span>
+      </div>
+      <div class="mt-2 d-flex gap-2">
+        <a href="/map/" class="btn btn-sm btn-outline-success">Track on Map →</a>
+        <a href="/dashboard/" class="btn btn-sm btn-outline-primary">My SOS →</a>
+      </div>`;
+      } catch (e) { }
+    }
+    loadLandingDriver();
+    setInterval(loadLandingDriver, 10000);
+    fetch('/api/patient/current/').then(r => r.json()).then(d => { const c = document.getElementById('how-live-count'); if (c) c.textContent = (d.queue ? d.queue.length : 0) + (d.current ? 1 : 0); });
+  </script>
+</body>
+
+</html>

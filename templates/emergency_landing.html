@@ -1,0 +1,265 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emergency SOS — City Hospital</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <style>
+        :root {
+            --red: linear-gradient(135deg, #ff3b30 0%, #c80000 60%, #8b0000 100%);
+            --dark: #0b0f14;
+        }
+
+        body {
+            font-family: 'Inter', system-ui;
+            background: #fff7f7;
+        }
+
+        .display {
+            font-family: 'Space Grotesk', sans-serif;
+            letter-spacing: -.02em;
+        }
+
+        .hero-em {
+            position: relative;
+            overflow: hidden;
+            background: radial-gradient(900px 600px at 70% -10%, rgba(255, 59, 48, .18), transparent 60%), linear-gradient(180deg, #fff7f7 0%, #fff 100%);
+            min-height: 560px;
+            display: grid;
+            align-items: center;
+        }
+
+        #em-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: .9;
+        }
+
+        .pulse-ring {
+            position: absolute;
+            inset: 0;
+            border: 2px solid rgba(200, 0, 0, .18);
+            border-radius: 50%;
+            animation: pr 1.8s infinite;
+        }
+
+        .pulse-ring.r2 {
+            animation-delay: .9s;
+        }
+
+        @keyframes pr {
+            0% {
+                transform: scale(.88);
+                opacity: .8
+            }
+
+            100% {
+                transform: scale(1.42);
+                opacity: 0
+            }
+        }
+
+        .sos-hero {
+            width: 170px;
+            height: 170px;
+            border-radius: 50%;
+            background: var(--red);
+            color: #fff;
+            font-weight: 900;
+            font-size: 1.9rem;
+            border: none;
+            box-shadow: 0 14px 36px rgba(200, 0, 0, .34), inset 0 2px 10px rgba(255, 255, 255, .22);
+            position: relative;
+            z-index: 1;
+        }
+
+        .glass-red {
+            background: rgba(255, 255, 255, .9);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 0, 0, .12);
+            border-radius: 18px;
+            box-shadow: 0 14px 36px rgba(200, 0, 0, .12);
+        }
+
+        .fleet-card {
+            background: #fff;
+            border: 1px solid #ffe2e2;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, .06);
+        }
+
+        .map-box {
+            height: 300px;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid #ffe2e2;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, .08);
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar navbar-expand-lg sticky-top"
+        style="background:rgba(255,255,255,.88);backdrop-filter:blur(14px);border-bottom:1px solid #ffe2e2;">
+        <div class="container"><a class="navbar-brand fw-bold" href="/"><i class="fa fa-hospital text-danger"></i> City
+                Hospital</a>
+            <button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#nav3"><span
+                    class="navbar-toggler-icon"></span></button>
+            <div id="nav3" class="collapse navbar-collapse">
+                <ul class="navbar-nav ms-auto align-items-lg-center gap-2">
+                    <li class="nav-item"><a class="nav-link" href="/patient/">Patient</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="/emergency/">Emergency</a></li>
+                    <li class="nav-item"><a href="/sos/" class="btn btn-danger"><i class="fa fa-siren"></i> Open SOS</a>
+                    </li>
+                    <li class="nav-item"><a href="/map/" class="btn btn-outline-danger">Live Map</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <section class="hero-em py-4">
+        <canvas id="em-canvas"></canvas>
+        <div class="container position-relative" style="z-index:1;">
+            <div class="row g-4 align-items-center">
+                <div class="col-lg-6">
+                    <span class="badge bg-danger-subtle text-danger border"><i class="fa fa-bolt"></i> 1-Tap • GPS +
+                        Priority</span>
+                    <h1 class="display fw-bold mt-2" style="font-size:clamp(2rem,5vw,3.3rem);line-height:1.02;"><span
+                            class="text-danger">Emergency?</span><br>Tap SOS —<br>ambulance <span
+                            style="background:var(--red);-webkit-background-clip:text;background-clip:text;color:transparent;">in
+                            10 seconds</span></h1>
+                    <p class="text-secondary mt-2">Location + priority <b>🔴 red / 🟡 yellow / 🟢 green</b> auto GPS.
+                        Driver assign → <b>on the way</b> live GPS har 10s. Confetti + haptics.</p>
+                    <div class="d-flex flex-wrap gap-2 mt-3">
+                        <a href="/sos/" class="btn btn-danger btn-lg px-4"><i class="fa fa-ambulance"></i> Try SOS →</a>
+                        <a href="/map/" class="btn btn-outline-danger btn-lg bg-white">Live Map →</a>
+                    </div>
+                    <div class="d-flex gap-2 mt-3 small text-muted"><span><i class="fa fa-check text-success"></i>
+                            Leaflet + OSM</span><span><i class="fa fa-check text-success"></i> Driver
+                            private</span><span><i class="fa fa-check text-success"></i> Notify SMS/Email</span></div>
+                </div>
+                <div class="col-lg-6 text-center">
+                    <div style="position:relative;width:210px;height:210px;margin:0 auto;">
+                        <div class="pulse-ring"></div>
+                        <div class="pulse-ring r2"></div>
+                        <button class="sos-hero" onclick="location.href='/sos/'">SOS</button>
+                    </div>
+                    <div class="glass-red p-3 mt-3 text-start">
+                        <div class="d-flex justify-content-between"><strong><i class="fa fa-ambulance text-danger"></i>
+                                Live Fleet</strong><span class="badge bg-danger">Indore 22.7196,75.8577</span></div>
+                        <div class="row g-2 mt-2 small">
+                            {% for amb in ambulances|slice:":3" %}<div class="col-4 text-center">
+                                <div class="p-2 border rounded-3 bg-white">
+                                    <div class="fw-bold">{{ amb.vehicle_number }}</div><small class="text-muted">{{
+                                        amb.driver.user.username|default:"—" }}</small>
+                                    <div
+                                        class="badge bg-{% if amb.is_available %}success{% else %}warning{% endif %} small">
+                                        {% if amb.is_available %}Free{% else %}Busy{% endif %}</div>
+                                </div>
+                            </div>{% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="py-5 bg-white border-top">
+        <div class="container">
+            <h3 class="display fw-bold text-center">How SOS works — <span class="text-danger">4 steps</span></h3>
+            <div class="row g-3 mt-2">
+                <div class="col-md-3">
+                    <div class="fleet-card p-3 text-center h-100">
+                        <div class="fs-3">📍</div>
+                        <h6>1. Tap SOS</h6>
+                        <p class="small text-muted">GPS + name/phone/addr + priority. Validate 10 digits.</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="fleet-card p-3 text-center h-100">
+                        <div class="fs-3">📡</div>
+                        <h6>2. Reception live</h6>
+                        <p class="small text-muted">Map shows 🔴 circles, admin panel SOS tab live.</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="fleet-card p-3 text-center h-100">
+                        <div class="fs-3">🚑</div>
+                        <h6>3. Assign</h6>
+                        <p class="small text-muted">Admin ambulance assign → “Driver Assigned” notify.</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="fleet-card p-3 text-center h-100">
+                        <div class="fs-3">🛰️</div>
+                        <h6>4. On the way</h6>
+                        <p class="small text-muted">Status in_progress → “Driver is on the way” + live GPS 10s.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="py-5" style="background:linear-gradient(180deg,#fff 0%,#fff7f7 100%);border-top:1px solid #ffe2e2;">
+        <div class="container">
+            <div class="row g-4 align-items-start">
+                <div class="col-lg-5">
+                    <h4 class="display fw-bold"><i class="fa fa-map-location-dot text-danger"></i> Live Map preview</h4>
+                    <p class="text-secondary">Indore center. Each SOS is a colored marker (🔴 critical). Click for
+                        popup.</p>
+                    <div class="d-flex gap-2"><a href="/map/" class="btn btn-danger">Open full map →</a><a href="/sos/"
+                            class="btn btn-outline-danger">Send SOS</a></div>
+                    <ul class="small text-muted mt-3">
+                        <li>Driver info private — only on way visible.</li>
+                        <li>Admin assigns from <code>/admin-dashboard/</code> SOS tab.</li>
+                        <li>GPS har 10s update (driver location API).</li>
+                    </ul>
+                </div>
+                <div class="col-lg-7">
+                    <div id="em-map" class="map-box"></div><small class="text-muted">Auto-refresh demo • Leaflet +
+                        OpenStreetMap</small>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="py-5 bg-dark text-white" style="border-radius:0;">
+        <div class="container text-center">
+            <h3 class="display fw-bold">Need help now?</h3>
+            <p class="opacity-75">SOS = 1 tap, GPS share, ambulance track. Emergency call 108 also.</p>
+            <div class="d-flex justify-content-center gap-2"><a href="/sos/" class="btn btn-danger btn-lg">Press SOS Now
+                    →</a><a href="tel:108" class="btn btn-outline-light btn-lg">Call 108</a></div>
+        </div>
+    </section>
+
+    <footer class="py-3 text-center small text-muted border-top bg-white">City Hospital • <a href="/">Home</a> • <a
+            href="/patient/">Patient</a> • <a href="/dashboard/">Dashboard</a></footer>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // red particles canvas
+        const c = document.getElementById('em-canvas'), ctx = c.getContext('2d'); let w, h, pts = [];
+        function rs() { w = c.width = c.offsetWidth * devicePixelRatio; h = c.height = c.offsetHeight * devicePixelRatio; pts = Array.from({ length: 34 }, () => ({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - .5) * 0.7, vy: (Math.random() - .5) * 0.7 })); }
+        rs(); addEventListener('resize', rs);
+        (function loop() { requestAnimationFrame(loop); ctx.clearRect(0, 0, w, h); pts.forEach(p => { p.x += p.vx; p.y += p.vy; if (p.x < 0 || p.x > w) p.vx *= -1; if (p.y < 0 || p.y > h) p.vy *= -1; ctx.beginPath(); ctx.arc(p.x, p.y, 1.5, 0, Math.PI * 2); ctx.fillStyle = 'rgba(200,0,0,0.14)'; ctx.fill(); }); for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) { const dx = pts[i].x - pts[j].x, dy = pts[i].y - pts[j].y, d = Math.hypot(dx, dy); if (d < 130) { ctx.beginPath(); ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(pts[j].x, pts[j].y); ctx.strokeStyle = 'rgba(200,0,0,' + (0.09 * (1 - d / 130)) + ')'; ctx.lineWidth = 0.7; ctx.stroke(); } } })();
+        const map = L.map('em-map').setView([22.7196, 75.8577], 12); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+        fetch('/api/emergency/requests/').then(r => r.json()).then(d => { (d || []).slice(0, 24).forEach(q => { if (q.location_lat) L.circleMarker([+q.location_lat, +q.location_lng], { radius: 7, color: q.priority === 'red' ? 'red' : q.priority === 'yellow' ? 'orange' : 'green' }).addTo(map).bindPopup(q.patient_name + ' ' + q.status); }); });
+        gsap.from('.hero-em h1', { y: 16, opacity: 0, duration: .6 });
+        gsap.from('.sos-hero', { scale: .9, opacity: 0, duration: .5, delay: .2 });
+    </script>
+</body>
+
+</html>

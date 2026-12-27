@@ -1,0 +1,194 @@
+{% extends 'base.html' %}
+{% block title %}Patient Dashboard{% endblock %}
+{% block content %}
+<div class="row g-3">
+  <div class="col-12">
+    <div class="alert alert-primary d-flex justify-content-between align-items-center">
+      <div><strong>Need urgent help?</strong> Press SOS for an ambulance.</div>
+      <a href="/sos/" class="btn btn-danger sos-pulse">SOS</a>
+    </div>
+  </div>
+
+  <!-- Current Patient LIVE — Admin only -->
+  {% if user.is_authenticated and user.is_staff %}
+  <div class="col-12">
+    <div class="card border-primary shadow-sm" style="border-width:2px;">
+      <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+        <span class="fw-bold"><i class="fa fa-stethoscope"></i> Current Patient — Live <span class="badge bg-white text-primary">Admin</span></span>
+        <span class="badge bg-white text-primary" id="current-status-badge">{{ current_patient.status|default:"Wait" }}</span>
+      </div>
+      <div class="card-body" id="current-patient-box">
+        {% if current_patient %}
+          <h5 class="mb-1">{{ current_patient.patient.user.username }} <small class="text-muted">#{{ current_patient.id }}</small> — Dr. {{ current_patient.doctor.name }}</h5>
+          <p class="mb-1 small">{{ current_patient.date }} {% if current_patient.time_slot %}{{ current_patient.time_slot.start_time }}{% endif %} • {{ current_patient.doctor.specialization }}</p>
+          <p class="small text-muted mb-1">{{ current_patient.reason }}</p>
+          <span class="badge bg-success">{{ current_patient.status }}</span>
+          {% if next_patient %}<span class="ms-2 small text-muted">Next: {{ next_patient.patient.user.username }} ({{ next_patient.status }})</span>{% endif %}
+        {% else %}
+          <p class="text-muted mb-0">No <b>in_progress / approved</b> patient today. <b>{{ appointments|length }}</b> in queue.</p>
+        {% endif %}
+      </div>
+      <div class="card-footer small text-muted d-flex justify-content-between">
+        <span>Admin only • Auto-refresh 10s</span>
+        <button class="btn btn-sm btn-outline-primary" onclick="refreshCurrent()">Refresh</button>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12">
+    <div class="alert alert-light border small text-muted mb-0"><i class="fa fa-lock"></i> Patient queue is private — only admins see it. You can see your own appointment below.</div>
+  </div>
+  {% endif %}
+
+
+
+  <div class="col-12 col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-header fw-bold">Book Appointment</div>
+      <div class="card-body">
+        <form id="book-form" class="row g-2">
+          <div class="col-12">
+            <label class="form-label">Doctor</label>
+            <select id="doctor-select" class="form-select" required>
+              <option value="">Select doctor...</option>
+              {% for d in doctors %}<option value="{{ d.id }}">{{ d.name }} - {{ d.specialization }} (₹{{ d.consultation_fee }})</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Date</label>
+            <input type="date" id="appt-date" class="form-control" required>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Slot</label>
+            <select id="slot-select" class="form-select"><option value="">Select date first</option></select>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Reason</label>
+            <input type="text" id="appt-reason" class="form-control" placeholder="Fever, checkup...">
+          </div>
+          <div class="col-12 d-grid">
+            <button class="btn btn-primary btn-touch" type="submit">Book Appointment</button>
+          </div>
+        </form>
+        <div id="book-msg" class="mt-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-header fw-bold">Available Doctors</div>
+      <div class="list-group list-group-flush">
+        {% for d in doctors %}
+        <div class="list-group-item d-flex justify-content-between align-items-center">
+          <div><strong>{{ d.name }}</strong><br><small>{{ d.specialization }} | {{ d.experience_years }} yrs | ⭐ {{ d.rating }}</small></div>
+          <span class="badge bg-success">₹{{ d.consultation_fee }}</span>
+        </div>
+        {% empty %}<div class="p-3 text-muted">No doctors yet. Add via Admin.</div>{% endfor %}
+      </div>
+    </div>
+  </div>
+
+  {% if user.is_authenticated %}
+  <div class="col-12">
+    <h5 class="mt-2">{% if user.is_staff %}All Appointments <span class="badge bg-dark">Admin</span>{% else %}My Appointments <span class="badge bg-primary">{{ appointments|length }}</span>{% endif %} <small class="text-muted">(swipe → Cancel)</small></h5>
+    <div id="appt-list" class="row g-2">
+      {% for a in appointments %}
+      <div class="col-12 col-md-6 col-lg-4">
+        <div class="card appointment-card glass-card" data-id="{{ a.id }}">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start">
+              <h6 class="card-title mb-1">Dr. {{ a.doctor.name }}</h6>
+              <span class="badge bg-{% if a.status == 'approved' %}success{% elif a.status == 'pending' %}warning text-dark{% elif a.status == 'rejected' %}danger{% else %}secondary{% endif %}">{{ a.status }}</span>
+            </div>
+            <p class="card-text mb-1 small">{{ a.date }} {% if a.time_slot %}{{ a.time_slot.start_time }}–{{ a.time_slot.end_time }}{% endif %} • {{ a.doctor.specialization }}</p>
+            <p class="small text-muted mt-1 mb-2">{{ a.reason|default:"General checkup" }} • ₹{{ a.doctor.consultation_fee }}</p>
+            <div class="d-flex gap-1 flex-wrap">
+              <button class="btn btn-sm btn-outline-danger" onclick="cancelAppt({{ a.id }})"><i class="fa fa-xmark"></i> Cancel</button>
+              <a href="/invoice/{{ a.id }}/" class="btn btn-sm btn-outline-primary"><i class="fa fa-file-invoice"></i> Invoice</a>
+              <button class="btn btn-sm btn-primary" onclick="payNow({{ a.id }})"><i class="fa fa-credit-card"></i> Pay ₹{{ a.doctor.consultation_fee }}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% empty %}<p class="text-muted">No appointments yet. Book one above ↑</p>{% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12">
+    <div class="alert alert-light border text-center"><i class="fa fa-lock"></i> <a href="/login/">Login</a> to see and book your appointments. <a href="/login/" class="btn btn-sm btn-primary ms-2">Login →</a></div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.getElementById('appt-date').min = new Date().toISOString().split('T')[0];
+document.getElementById('doctor-select').addEventListener('change', loadSlots);
+document.getElementById('appt-date').addEventListener('change', loadSlots);
+async function loadSlots(){
+  const doc = document.getElementById('doctor-select').value;
+  const date = document.getElementById('appt-date').value;
+  const sel = document.getElementById('slot-select');
+  if(!doc || !date){ return; }
+  const r = await fetch(`/api/admin/slots/?doctor=${doc}&date=${date}&available=1`);
+  const data = await r.json();
+  sel.innerHTML = data.length ? data.map(s=>`<option value="${s.id}">${s.start_time}-${s.end_time}</option>`).join('') : '<option value="">No free slots</option>';
+}
+function getCookie(name){ const v=document.cookie.match('(^|;)\\s*'+name+'\\s*=\\s*([^;]+)'); return v?v.pop():''; }
+document.getElementById('book-form').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const payload = {doctor: +document.getElementById('doctor-select').value, date: document.getElementById('appt-date').value, reason: document.getElementById('appt-reason').value};
+  const slot = document.getElementById('slot-select').value;
+  if(slot) payload.time_slot = +slot;
+  const r = await fetch('/api/patient/appointments/', {method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken': getCookie('csrftoken')}, credentials:'same-origin', body: JSON.stringify(payload)});
+  const msg = document.getElementById('book-msg');
+  if(r.ok){ msg.innerHTML = '<div class="alert alert-success">Booked! Status: pending. ✓</div>'; gsap.from('#book-msg .alert',{scale:.9,opacity:0,duration:.3}); setTimeout(()=>location.reload(),900); }
+  else if(r.status===401 || r.status===403){ msg.innerHTML = '<div class="alert alert-warning">Please <a href="/login/">login</a> first to book. <a href="/login/" class="btn btn-sm btn-dark ms-2">Login</a></div>'; }
+  else { msg.innerHTML = '<div class="alert alert-danger">Failed: '+(await r.text()).slice(0,400)+'</div>'; }
+});
+async function cancelAppt(id){
+  if(!confirm('Cancel appointment?')) return;
+  await fetch(`/api/patient/appointments/${id}/`, {method:'PUT', headers:{'Content-Type':'application/json','X-CSRFToken': getCookie('csrftoken')}, credentials:'same-origin', body: JSON.stringify({action:'cancel'})});
+  location.reload();
+}
+async function payNow(id){
+  if(!confirm('Pay dummy ₹ — Razorpay/Stripe demo?')) return;
+  const r=await fetch(`/api/patient/appointments/${id}/pay/`, {method:'POST', headers:{'X-CSRFToken': getCookie('csrftoken')}, credentials:'same-origin'});
+  const d=await r.json();
+  if(r.ok){ alert('Payment success ✓ Invoice: '+d.invoice); location.href=d.invoice; } else alert('Pay failed: '+(d.error||JSON.stringify(d)));
+}
+async function refreshCurrent(){
+  try{
+    const r = await fetch('/api/patient/current/', {credentials:'same-origin'});
+    const d = await r.json();
+    const cur = d.current;
+    const box = document.getElementById('current-patient-box');
+    const badge = document.getElementById('current-status-badge');
+    if(cur){
+      badge.textContent = cur.status;
+      box.innerHTML = `<h5 class="mb-1">${cur.patient_name || 'Patient #'+cur.patient} <small class="text-muted">#${cur.id}</small> — Dr. ${cur.doctor_name}</h5>
+        <p class="mb-1 small">${cur.date} ${cur.slot_start||''} • ${cur.specialization||''}</p>
+        <p class="small text-muted mb-1">${cur.reason||''}</p>
+        <span class="badge bg-success">${cur.status}</span> ${d.next? `<span class="ms-2 small text-muted">Next: ${d.next.patient_name||'Patient #'+d.next.patient} (${d.next.status})</span>`:''}`;
+    } else {
+      badge.textContent = 'Wait';
+      box.innerHTML = `<p class="text-muted mb-0">No current patient today. Queue: ${d.queue?d.queue.length:0}</p>`;
+    }
+  }catch(e){}
+}
+setInterval(refreshCurrent, 10000);
+// GSAP hover + touch swipe (left=cancel)
+gsap.from('.appointment-card', {duration:0.4, y:20, opacity:0, stagger:0.08});
+document.querySelectorAll('.appointment-card').forEach(card=>{
+  let sx=null;
+  card.addEventListener('touchstart', e=>{sx=e.touches[0].clientX;}, {passive:true});
+  card.addEventListener('touchend', e=>{
+    if(sx===null) return;
+    const dx=e.changedTouches[0].clientX-sx;
+    if(dx<-80 && confirm('Swipe left: cancel this appointment?')) cancelAppt(card.dataset.id);
+    sx=null;
+  });
+});
+</script>
+{% endblock %}

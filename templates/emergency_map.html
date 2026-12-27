@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Emergency Map{% endblock %}
+{% block content %}
+<h4 class="fw-bold">Live Emergency Map</h4>
+<div id="map" style="height:55vh; min-height:400px;" class="rounded shadow-sm"></div>
+<div class="row g-2 mt-2">
+  <div class="col-12 col-md-6">
+    <div class="card"><div class="card-header fw-bold">Active Requests</div>
+      <div class="list-group list-group-flush" id="req-list">
+        {% for r in requests %}<div class="list-group-item">{{ r.patient_name }} | {{ r.priority }} | {{ r.status }}</div>{% empty %}<div class="p-2 text-muted">No requests.</div>{% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-md-6">
+    <div class="card"><div class="card-header fw-bold">Ambulances</div>
+      <div class="list-group list-group-flush">
+        {% for a in ambulances %}<div class="list-group-item">{{ a.vehicle_number }} - {% if a.is_available %}Available{% else %}Busy{% endif %}</div>{% empty %}<div class="p-2 text-muted">No ambulances.</div>{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="/static/js/map.js"></script>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Private Login{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-md-6 col-lg-4">
+    <div class="card shadow-sm mt-4">
+      <div class="card-header bg-primary text-white fw-bold"><i class="fa fa-lock"></i> Receptionist Login (Private)
+      </div>
+      <div class="card-body">
+        <p class="small text-muted">The admin panel is available only after staff login. Direct access also requires
+          authentication.</p>
+        {% if form.errors %}<div class="alert alert-danger">Invalid username/password</div>{% endif %}
+        <form method="post" action="">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label">Username</label>
+            <input name="username" class="form-control" required autofocus>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Password</label>
+            <input type="password" name="password" class="form-control" required>
+          </div>
+          {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+          <div class="d-grid">
+            <button class="btn btn-primary btn-touch">Login</button>
+          </div>
+        </form>
+        <div class="mt-3 small">
+          <span class="text-muted">Use the staff account created with createsuperuser.</span><br>
+          <a href="/admin/">Django Admin →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

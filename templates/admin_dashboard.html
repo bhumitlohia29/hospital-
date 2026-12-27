@@ -1,0 +1,259 @@
+{% extends 'base.html' %}
+{% block title %}Digital Admin Panel{% endblock %}
+{% block extra_head %}
+<style>
+.digital-hero { background: linear-gradient(135deg, #0d6efd 0%, #6f42c1 55%, #00d4ff 100%); color:#fff; border-radius:18px; position:relative; overflow:hidden; }
+.digital-hero::after { content:""; position:absolute; inset:-20% -10% auto -10%; height:300px; background:rgba(255,255,255,.08); filter:blur(30px); border-radius:50%; }
+.nav-pills .nav-link.active { background: #0d6efd; }
+.panel-card { background:#fff; border-radius:16px; border:1px solid #eef2f8; box-shadow: 0 8px 24px rgba(0,0,0,.06); }
+.count-pill { background:#fff; border-radius:14px; padding:12px; text-align:center; border:1px solid #eef2f8; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="digital-hero p-3 p-md-4 mb-3">
+  <div class="position-relative" style="z-index:1;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center">
+      <div>
+        <h4 class="fw-bold mb-1"><i class="fa fa-table-columns"></i> Digital Admin Panel <span class="badge bg-white text-primary">Django Admin Removed</span></h4>
+        <p class="mb-0 opacity-75 small">Patient Details + Ambulance/Driver + Staff Login + Doctors + SOS — all connected in one place</p>
+      </div>
+      <div class="d-flex gap-2 mt-2 mt-md-0">
+        <span class="badge bg-white text-primary">URL: /admin-dashboard/</span>
+        <span class="badge bg-danger">Staff Only</span>
+      </div>
+    </div>
+    <div class="mt-2 small opacity-75">Django default <code>/admin/</code> → redirects to this panel. Login: <code>/login/</code> (URL only, no button)</div>
+  </div>
+</div>
+
+<ul class="nav nav-pills mb-3 flex-wrap gap-1" id="dashTabs" role="tablist">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-overview">Overview</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-patients">Patients</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-appointments">Appointments</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-sos">SOS & Driver</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-fleet">Fleet</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-staff">Staff</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-doctors">Doctors</button></li>
+</ul>
+
+<div class="tab-content">
+  <!-- Overview -->
+  <div class="tab-pane fade show active" id="tab-overview">
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-md-3"><div class="count-pill"><div class="fw-bold fs-4" id="st-total">{{ total }}</div><small>Appointments</small></div></div>
+      <div class="col-6 col-md-3"><div class="count-pill"><div class="fw-bold fs-4 text-warning" id="st-pending">{{ pending }}</div><small>Pending</small></div></div>
+      <div class="col-6 col-md-3"><div class="count-pill"><div class="fw-bold fs-4 text-success" id="st-approved">{{ approved }}</div><small>Approved</small></div></div>
+      <div class="col-6 col-md-3"><div class="count-pill"><canvas id="chart-status" height="70"></canvas></div></div>
+    </div>
+    <div class="panel-card p-3 mb-3">
+      <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between">
+        <div class="d-flex gap-2 flex-wrap">
+          <a href="/api/admin/export/?type=appointments" class="btn btn-sm btn-outline-primary"><i class="fa fa-download"></i> CSV Appointments</a>
+          <a href="/api/admin/export/?type=patients" class="btn btn-sm btn-outline-success"><i class="fa fa-download"></i> CSV Patients</a>
+          <a href="/api/admin/export/?type=sos" class="btn btn-sm btn-outline-danger"><i class="fa fa-download"></i> CSV SOS</a>
+        </div>
+        <div class="d-flex gap-1 align-items-center small">
+          <input type="date" id="ana-from" class="form-control form-control-sm" style="width:150px;"><input type="date" id="ana-to" class="form-control form-control-sm" style="width:150px;"><button class="btn btn-sm btn-dark" onclick="loadAna()">Filter</button>
+        </div>
+      </div>
+      <canvas id="chart-trend" height="90" class="mt-3"></canvas>
+    </div>
+    {% if current_patient %}
+    <div class="panel-card p-3 mb-3 glass-card" style="border-left:4px solid #0d6efd;">
+      <h6 class="fw-bold"><i class="fa fa-stethoscope text-primary"></i> Currently Serving — {{ current_patient.patient.user.username }} #{{ current_patient.id }} ({{ current_patient.status }})</h6>
+      <p class="small mb-1">Dr. {{ current_patient.doctor.name }} • {{ current_patient.date }} {% if current_patient.time_slot %}{{ current_patient.time_slot.start_time }}{% endif %}</p>
+    </div>
+    {% endif %}
+    <div class="panel-card p-2"><div id="mini-map" style="height:280px; border-radius:12px;"></div></div>
+  </div>
+
+  <!-- Patients -->
+  <div class="tab-pane fade" id="tab-patients">
+    <div class="panel-card">
+      <div class="p-3 d-flex justify-content-between align-items-center border-bottom"><h6 class="mb-0"><i class="fa fa-users text-primary"></i> Patient Details <span class="badge bg-primary">{{ patients|length }}</span></h6><small class="text-muted">All from Patient model — admin only</small></div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+          <thead><tr><th>ID</th><th>User</th><th>Phone</th><th>Age</th><th>Blood</th><th>Address</th></tr></thead>
+          <tbody>
+            {% for p in patients %}<tr><td>{{ p.id }}</td><td>{{ p.user.username }}<br><small class="text-muted">{{ p.user.email }}</small></td><td>{{ p.phone }}</td><td>{{ p.age }}</td><td>{{ p.blood_group }}</td><td class="small">{{ p.address|truncatechars:40 }}</td></tr>{% empty %}<tr><td colspan="6" class="text-muted p-3">No patients yet</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Appointments -->
+  <div class="tab-pane fade" id="tab-appointments">
+    <div class="panel-card">
+      <div class="p-3 border-bottom d-flex justify-content-between"><h6 class="mb-0">Appointments (Approve/Reject)</h6><span class="badge bg-dark">Admin</span></div>
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead><tr><th>ID</th><th>Patient</th><th>Phone</th><th>Doctor</th><th>Date</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for a in appointments %}<tr><td>{{ a.id }}</td><td>{{ a.patient.user.username }}</td><td class="small">{{ a.patient.phone }}</td><td>{{ a.doctor.name }}</td><td>{{ a.date }}</td><td><span class="badge bg-secondary">{{ a.status }}</span></td><td class="text-nowrap"><button class="btn btn-sm btn-success" onclick="decide({{ a.id }},'approve')">✓</button> <button class="btn btn-sm btn-danger" onclick="decide({{ a.id }},'reject')">✕</button> <button class="btn btn-sm btn-primary" onclick="decideStatus({{ a.id }},'in_progress')">▶</button></td></tr>{% empty %}<tr><td colspan="7" class="text-muted">No data</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SOS -->
+  <div class="tab-pane fade" id="tab-sos">
+    <div class="panel-card p-3">
+      <h6 class="fw-bold"><i class="fa fa-ambulance text-danger"></i> SOS Requests — Assign Driver (moved from patient)</h6>
+      <div class="row g-3">
+        {% for s in sos_list %}
+        <div class="col-12 col-md-6">
+          <div class="card h-100" style="border-left:4px solid {% if s.priority == 'red' %}#dc3545{% elif s.priority == 'yellow' %}#ffc107{% else %}#198754{% endif %};">
+            <div class="card-body p-3">
+              <div class="d-flex justify-content-between"><strong>#{{ s.id }} {{ s.patient_name }} ({{ s.patient_phone|default:"—" }})</strong><span class="badge bg-{% if s.priority == 'red' %}danger{% elif s.priority == 'yellow' %}warning text-dark{% else %}success{% endif %}">{{ s.priority }}</span></div>
+              <p class="small text-muted mb-1">{{ s.address|default:"—" }}<br><code>{{ s.location_lat }},{{ s.location_lng }}</code> • <span class="badge bg-info">{{ s.status }}</span></p>
+              {% if s.assigned_ambulance %}
+                <div class="small bg-light rounded p-2 mb-2">Driver: {{ s.assigned_ambulance.driver.user.username|default:"—" }} #{{ s.assigned_ambulance.driver.id|default:"—" }} • {{ s.assigned_ambulance.driver.phone|default:"" }} • {{ s.assigned_ambulance.vehicle_number }}<br><small>GPS {{ s.assigned_ambulance.current_lat|default:"—" }},{{ s.assigned_ambulance.current_lng|default:"—" }}</small></div>
+              {% else %}
+                <select class="form-select form-select-sm assign-sel" data-id="{{ s.id }}"><option value="">Select ambulance</option>{% for amb in ambulances %}<option value="{{ amb.id }}">{{ amb.vehicle_number }} • {{ amb.driver.user.username|default:"No driver" }}</option>{% endfor %}</select>
+                <button class="btn btn-sm btn-dark w-100 mt-1 btn-assign" data-id="{{ s.id }}">Assign & Notify</button>
+              {% endif %}
+              <div class="btn-group w-100 mt-2"><button class="btn btn-sm btn-primary" onclick="setSOSStatus({{ s.id }},'in_progress')">On Way</button><button class="btn btn-sm btn-success" onclick="setSOSStatus({{ s.id }},'completed')">Completed</button><a class="btn btn-sm btn-outline-dark" target="_blank" href="https://www.openstreetmap.org/?mlat={{ s.location_lat }}&mlon={{ s.location_lng }}#map=16/{{ s.location_lat }}/{{ s.location_lng }}">Navigate</a></div>
+            </div>
+          </div>
+        </div>
+        {% empty %}<p class="text-muted">No SOS</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Fleet -->
+  <div class="tab-pane fade" id="tab-fleet">
+    <div class="row g-3">
+      <div class="col-12 col-md-6">
+        <div class="panel-card">
+          <div class="p-3 border-bottom d-flex justify-content-between"><h6 class="mb-0"><i class="fa fa-id-badge"></i> Drivers <span class="badge bg-primary">{{ drivers|length }}</span></h6><small class="text-muted">Add via fleet API</small></div>
+          <div class="list-group list-group-flush" style="max-height:360px; overflow:auto;">
+            {% for d in drivers %}<div class="list-group-item"><strong>{{ d.user.username }}</strong> • {{ d.phone }}<br><small class="text-muted">License {{ d.license_number }} • ⭐ {{ d.rating }} • {{ d.shift_status }} • Ambulance: {{ d.ambulance.vehicle_number|default:"—" }}</small></div>{% empty %}<div class="p-3 text-muted">No drivers yet</div>{% endfor %}
+          </div>
+          <div class="p-3 border-top">
+            <h6 class="small fw-bold">Add Driver</h6>
+            <div class="row g-2">
+              <div class="col-6"><input id="drv-user" class="form-control form-control-sm" placeholder="Username"></div>
+              <div class="col-6"><input id="drv-phone" class="form-control form-control-sm" placeholder="Phone"></div>
+              <div class="col-6"><input id="drv-lic" class="form-control form-control-sm" placeholder="License"></div>
+              <div class="col-6"><input id="drv-pass" class="form-control form-control-sm" placeholder="Password (default driver123)"></div>
+              <div class="col-12 d-grid"><button class="btn btn-primary btn-sm" onclick="addDriverFleet()">Add Driver</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-6">
+        <div class="panel-card">
+          <div class="p-3 border-bottom d-flex justify-content-between"><h6 class="mb-0"><i class="fa fa-ambulance"></i> Ambulances <span class="badge bg-success">{{ ambulances|length }}</span></h6></div>
+          <div class="list-group list-group-flush">
+            {% for amb in ambulances %}<div class="list-group-item d-flex justify-content-between"><span><strong>{{ amb.vehicle_number }}</strong> • {{ amb.driver.user.username|default:"No driver" }}<br><small>GPS {{ amb.current_lat|default:"—" }},{{ amb.current_lng|default:"—" }}</small></span><span class="badge bg-{% if amb.is_available %}success{% else %}warning{% endif %}">{% if amb.is_available %}Free{% else %}Busy{% endif %}</span></div>{% endfor %}
+          </div>
+          <div class="p-3 border-top">
+            <h6 class="small fw-bold">Add Ambulance</h6>
+            <div class="row g-2">
+              <div class="col-6"><input id="amb-num" class="form-control form-control-sm" placeholder="MP09-AB-1234"></div>
+              <div class="col-6"><input id="amb-drv" class="form-control form-control-sm" placeholder="Driver ID (optional)"></div>
+              <div class="col-12 d-grid"><button class="btn btn-dark btn-sm" onclick="addAmbulance()">Add Ambulance</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Staff -->
+  <div class="tab-pane fade" id="tab-staff">
+    <div class="panel-card">
+      <div class="p-3 border-bottom d-flex justify-content-between"><h6 class="mb-0"><i class="fa fa-user-shield"></i> Staff Login — Connected</h6><span class="badge bg-dark">URL only /login/</span></div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>ID</th><th>Username</th><th>Email</th><th>Superuser</th></tr></thead>
+          <tbody>
+            {% for u in staff_users %}<tr><td>{{ u.id }}</td><td>{{ u.username }}</td><td class="small">{{ u.email }}</td><td>{% if u.is_superuser %}Yes{% else %}No{% endif %}</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="p-3 border-top">
+        <h6 class="small fw-bold">Create Staff (connected to admin)</h6>
+        <div class="row g-2">
+          <div class="col-12 col-md-3"><input id="st-user" class="form-control form-control-sm" placeholder="Username"></div>
+          <div class="col-12 col-md-3"><input id="st-email" class="form-control form-control-sm" placeholder="Email"></div>
+          <div class="col-12 col-md-3"><input id="st-pass" type="password" class="form-control form-control-sm" placeholder="Password"></div>
+          <div class="col-12 col-md-3 d-grid"><button class="btn btn-dark btn-sm" onclick="addStaff()">Create Staff</button></div>
+        </div>
+        <small class="text-muted">After creating a staff account, they can login via <code>/login/</code> (no button) → auto redirect to this panel.</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Doctors -->
+  <div class="tab-pane fade" id="tab-doctors">
+    <div class="panel-card">
+      <div class="p-3 border-bottom"><h6 class="mb-0">Doctors & Services</h6></div>
+      <div class="row g-0">
+        <div class="col-12 col-md-6 border-end">
+          <div class="list-group list-group-flush">
+            {% for d in doctors %}<div class="list-group-item d-flex justify-content-between"><span><strong>{{ d.name }}</strong> • {{ d.specialization }}</span><span class="small">₹{{ d.consultation_fee }}</span></div>{% endfor %}
+          </div>
+          <div class="p-3">
+            <div class="row g-2">
+              <div class="col-6"><input id="d-name" class="form-control form-control-sm" placeholder="Dr. Name"></div>
+              <div class="col-6"><input id="d-spec" class="form-control form-control-sm" placeholder="Cardiologist"></div>
+              <div class="col-6"><input id="d-exp" type="number" class="form-control form-control-sm" placeholder="Exp"></div>
+              <div class="col-6"><input id="d-fee" type="number" class="form-control form-control-sm" placeholder="Fee"></div>
+              <div class="col-12 d-grid"><button class="btn btn-primary btn-sm" onclick="addDoctor()">Add Doctor</button></div>
+            </div>
+            <hr>
+            <h6 class="small fw-bold"><i class="fa fa-calendar-plus text-success"></i> Bulk Slots (one day)</h6>
+            <div class="row g-2">
+              <div class="col-6"><select id="bulk-doc" class="form-select form-select-sm">{% for d in doctors %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+              <div class="col-6"><input id="bulk-date" type="date" class="form-control form-control-sm"></div>
+              <div class="col-4"><input id="bulk-start" class="form-control form-control-sm" value="09:00"></div>
+              <div class="col-4"><input id="bulk-end" class="form-control form-control-sm" value="17:00"></div>
+              <div class="col-4"><select id="bulk-dur" class="form-select form-select-sm"><option value="15">15m</option><option value="30" selected>30m</option><option value="60">60m</option></select></div>
+              <div class="col-12 d-grid"><button class="btn btn-success btn-sm" onclick="bulkSlots()">Generate Slots</button></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-12 col-md-6">
+          <div class="p-3">
+            <h6 class="small fw-bold">Services</h6>
+            {% for s in services %}<div class="d-flex justify-content-between small border-bottom py-1"><span>{{ s.name }}</span><span>₹{{ s.price }}</span></div>No services added
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="panel-card mt-3 p-3 small">
+  <strong>All URLs:</strong>
+  <span class="badge bg-light text-dark border">/ (landing)</span>
+  <span class="badge bg-light text-dark border">/dashboard/ (patient booking, private list)</span>
+  <span class="badge bg-light text-dark border">/sos/</span>
+  <span class="badge bg-light text-dark border">/map/</span>
+  <span class="badge bg-dark">/admin-dashboard/ (Digital Panel — this)</span>
+  <span class="badge bg-dark">/driver/ (URL only)</span>
+  <span class="badge bg-dark">/login/ (URL only)</span>
+  <span class="badge bg-secondary">/api/docs/</span> Django <code>/admin/</code> → redirect here.
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+gsap.from('.panel-card', {y:12, opacity:0, stagger:.06, duration:.4});
+async function decide(id, what){ await fetch(`/api/admin/appointments/${id}/${what}/`, {method:'PUT', headers:{'X-CSRFToken': getCookie('csrftoken')}}); location.reload(); }
+async function decideStatus(id, st){ await fetch(`/api/patient/appointments/${id}/`, {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({status: st})}); location.reload(); }
+async function addDoctor(){ const b={name: document.getElementById('d-name').value, specialization: document.getElementById('d-spec').value||'General', experience_years:+document.getElementById('d-exp').value||0, consultation_fee: document.getElementById('d-fee').value||500}; const r=await fetch('/api/admin/doctors/',{method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken': getCookie('csrftoken')}, body: JSON.stringify(b)}); if(r.ok) location.reload(); else alert(await r.text()); }
+async function addStaff(){ const b={username: document.getElementById('st-user').value, email: document.getElementById('st-email').value, password: document.getElementById('st-pass').value}; const r=await fetch('/api/admin/staff/',{method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken': getCookie('csrftoken')}, body: JSON.stringify(b)}); if(r.ok) location.reload(); else alert(await r.text()); }
+async function addDriverFleet(){ const b={type:'driver', username: document.getElementById('drv-user').value, phone: document.getElementById('drv-phone').value, license_number: document.getElementById('drv-lic').value, password: document.getElementById('drv-pass').value||'driver123'}; const r=await fetch('/api/admin/fleet/',{method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken': getCookie('csrftoken')}, body: JSON.stringify(b)}); if(r.ok) location.reload(); else alert(await r.text()); }
+async function addAmbulance(){ const b={type:'ambulance', vehicle_number: document.getElementById('amb-num').value, driver_id: document.getElementById('amb-drv').value||null}; const r=await fetch('/api/admin/fleet/',{method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken': getCookie('csrftoken')}, body: JSON.stringify(b)}); if(r.ok) location.reload(); else alert(await r.text()); }
+function loadAna(){ let q=''; const f=document.getElementById('ana-from')?.value; const t=document.getElementById('ana-to')?.value; if(f) q+=`&date_from=${f}`; if(t) q+=`&date_to=${t}`; fetch('/api/admin/analytics/?'+q).then(r=>r.json()).then(d=>{ document.getElementById('st-total').textContent=d.total_appointments; document.getElementById('st-pending').textContent=d.pending; document.getElementById('st-approved').textContent=d.approved; const ctx=document.getElementById('chart-status'); if(ctx._chart) ctx._chart.destroy(); ctx._chart=new Chart(ctx,{type:'doughnut', data:{labels:(d.by_status||[]).map(x=>x.status), datasets:[{data:(d.by_status||[]).map(x=>x.count), backgroundColor:['#ffc107','#198754','#0d6efd','#6c757d','#fd7e14']}]}, options:{plugins:{legend:{display:false}}}}); const tr=document.getElementById('chart-trend'); if(d.trend && tr){ if(tr._chart) tr._chart.destroy(); tr._chart=new Chart(tr,{type:'line', data:{labels:d.trend.map(x=>x.date.slice(5)), datasets:[{label:'Per day', data:d.trend.map(x=>x.count), borderColor:'#0d6efd', backgroundColor:'rgba(13,110,253,.12)', fill:true, tension:.4}]}, options:{plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}}}}); }}); }
+loadAna();
+async function bulkSlots(){ const b={doctor: +document.getElementById('bulk-doc').value, date: document.getElementById('bulk-date').value, start_time: document.getElementById('bulk-start').value, end_time: document.getElementById('bulk-end').value, duration: +document.getElementById('bulk-dur').value}; if(!b.date){alert('Date required');return;} const r=await fetch('/api/admin/slots/bulk/',{method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken': getCookie('csrftoken')}, body: JSON.stringify(b)}); const d=await r.json(); if(r.ok) alert('Created '+d.created+' slots ✓'); else alert(d.error||JSON.stringify(d)); }
+const mini=L.map('mini-map').setView([22.7196,75.8577],12); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(mini); fetch('/api/emergency/requests/').then(r=>r.json()).then(d=>{(d||[]).slice(0,20).forEach(q=>{ if(q.location_lat) L.marker([+q.location_lat,+q.location_lng]).addTo(mini).bindPopup(q.patient_name+' '+q.status); });});
+document.querySelectorAll('.btn-assign').forEach(btn=>{ btn.addEventListener('click', async ()=>{ const id=btn.dataset.id; const sel=document.querySelector(`.assign-sel[data-id="${id}"]`); const ambId=sel.value; if(!ambId){alert('Select ambulance');return;} btn.disabled=true; const r=await fetch(`/api/emergency/requests/${id}/assign/`,{method:'PUT', headers:{'Content-Type':'application/json','X-CSRFToken': getCookie('csrftoken')}, body: JSON.stringify({ambulance_id:+ambId})}); if(r.ok) location.reload(); else alert(await r.text()); });});
+async function setSOSStatus(id,st){ await fetch(`/api/driver/assignments/${id}/status/`,{method:'PUT', headers:{'Content-Type':'application/json','X-CSRFToken': getCookie('csrftoken')}, body: JSON.stringify({status: st})}); location.reload(); }
+</script>
+{% endblock %}
